@@ -113,6 +113,9 @@ class UpdateManager(private val context: Context, private val settings: Settings
     suspend fun download(release: ReleaseInfo, onProgress: (Float?) -> Unit): File = withContext(Dispatchers.IO) {
         val url = release.apkUrl ?: throw UpdateException(context.getString(R.string.update_error_no_apk))
         val checksumUrl = release.checksumUrl ?: throw UpdateException(context.getString(R.string.update_error_no_checksum))
+        // Les fichiers ne sont acceptés que depuis les Releases du dépôt officiel, en HTTPS.
+        if (!isTrustedAssetUrl(url)) throw UpdateException(context.getString(R.string.update_error_no_apk))
+        if (!isTrustedAssetUrl(checksumUrl)) throw UpdateException(context.getString(R.string.update_error_no_checksum))
         val expected = Regex("\\b[a-fA-F0-9]{64}\\b").find(httpGetText(checksumUrl))?.value?.lowercase()
             ?: throw UpdateException(context.getString(R.string.update_error_no_checksum))
 
@@ -199,6 +202,9 @@ class UpdateManager(private val context: Context, private val settings: Settings
             if (v == null || v.code <= BuildConfig.VERSION_CODE || f.name.endsWith(".part")) f.delete()
         }
     }
+
+    private fun isTrustedAssetUrl(url: String): Boolean =
+        url.startsWith("https://github.com/$owner/$repo/releases/download/", ignoreCase = true)
 
     private fun sha256(b: ByteArray) = MessageDigest.getInstance("SHA-256").digest(b).joinToString("") { "%02x".format(it) }
 

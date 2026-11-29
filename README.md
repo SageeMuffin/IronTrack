@@ -26,7 +26,14 @@ Android 10 (API 29) minimum.
 3. (Recommandé) Vérifiez l'empreinte : elle doit correspondre au fichier `IronTrack-vX.Y.Z.apk.sha256` publié à côté.
 4. Ouvrez l'APK. Android demande d'autoriser votre navigateur (ou gestionnaire de fichiers) à **installer des applications inconnues** : activez « Autoriser cette source », revenez en arrière, puis touchez **Installer**.
 
-Play Protect peut afficher un avertissement pour une application qui ne vient pas du Play Store : choisissez « Installer quand même » si l'APK provient bien de ce dépôt.
+### Avertissements de sécurité à l'installation
+
+IronTrack n'est pas distribué par le Play Store. À l'installation, Android affiche donc des avertissements qui ne dépendent pas du contenu de l'application :
+
+- **Play Protect** propose d'**analyser l'application** (« Analyse recommandée ») parce qu'il ne l'a encore jamais vue. Acceptez l'analyse : elle dure quelques secondes, puis l'installation continue.
+- **Xiaomi (MIUI / HyperOS)** affiche un écran de risque avec un compte à rebours pour toute application installée hors de sa boutique. Attendez la fin du compte à rebours puis confirmez.
+
+Ce que fait IronTrack pour rester irréprochable : aucune autorisation sensible (ni SMS, ni accessibilité, ni localisation, ni stockage), trafic réseau exclusivement en HTTPS, APK toujours signé avec la même clé (schémas v2/v3), mises à jour acceptées uniquement depuis les Releases de ce dépôt après vérification de l'empreinte et de la signature.
 
 ## Mettre à jour
 

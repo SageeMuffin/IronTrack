@@ -1,6 +1,7 @@
 package com.irontrack.app
 
 import android.content.Context
+import android.content.ContentResolver
 import android.content.Intent
 import android.content.res.Configuration
 import android.net.Uri
@@ -70,6 +71,8 @@ class MainActivity : ComponentActivity() {
         }
         val uri: Uri? = if (Build.VERSION.SDK_INT >= 33) intent.getParcelableExtra(Intent.EXTRA_STREAM, Uri::class.java)
         else @Suppress("DEPRECATION") intent.getParcelableExtra(Intent.EXTRA_STREAM)
-        if (uri != null) SharedImportHolder.post(SharedImport.Document(uri, type))
+        // Seuls les contenus fournis par une autre application (content://) sont acceptés : un chemin de
+        // fichier brut (file://) pourrait désigner les fichiers privés d'IronTrack.
+        if (uri != null && uri.scheme == ContentResolver.SCHEME_CONTENT) SharedImportHolder.post(SharedImport.Document(uri, type))
     }
 }
