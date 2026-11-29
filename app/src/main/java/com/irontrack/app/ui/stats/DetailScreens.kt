@@ -59,7 +59,6 @@ import com.irontrack.app.ui.unitLabel
 import com.irontrack.app.ui.weightText
 import com.irontrack.app.ui.workout.previousSetText
 import com.irontrack.core.util.FrenchFormat
-import com.irontrack.core.util.Units
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -180,7 +179,6 @@ private data class SessionAgg(
     val maxWeight = sets.mapNotNull { it.actualWeightKg }.maxOrNull()
     val totalReps = sets.mapNotNull { it.actualReps }.takeIf { it.isNotEmpty() }?.sum()
     val avgRir = sets.mapNotNull { it.actualRir }.takeIf { it.isNotEmpty() }?.average()
-    val best1rm = sets.mapNotNull { s -> if (s.actualWeightKg != null && s.actualReps != null && s.actualReps > 0) Units.epley1rm(s.actualWeightKg, s.actualReps) else null }.maxOrNull()
 }
 
 @Composable
@@ -200,13 +198,11 @@ fun ExerciseStatsScreen(nav: NavHostController, exerciseId: Long) {
             }
             item {
                 val maxW = sessions.mapNotNull { it.maxWeight }.maxOrNull()
-                val best = sessions.mapNotNull { it.best1rm }.maxOrNull()
                 val maxReps = rows.mapNotNull { it.actualReps }.maxOrNull()
                 IronCard(Modifier.fillMaxWidth()) {
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                         Text(stringResource(R.string.personal_records), style = MaterialTheme.typography.titleMedium)
                         weightText(maxW)?.let { Text(stringResource(R.string.record_max_weight, it)) }
-                        weightText(best)?.let { Text(stringResource(R.string.record_e1rm, it)) }
                         maxReps?.let { Text(stringResource(R.string.record_max_reps, it)) }
                         Text(stringResource(R.string.sessions_done, sessions.size), style = MaterialTheme.typography.bodySmall)
                     }
@@ -217,8 +213,6 @@ fun ExerciseStatsScreen(nav: NavHostController, exerciseId: Long) {
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
                         LineChart(sessions.mapNotNull { s -> s.maxWeight?.let { ChartPoint(s.at, Fmt.toDisplayWeight(it, unit)) } },
                             stringResource(R.string.chart_max_weight), ul)
-                        LineChart(sessions.mapNotNull { s -> s.best1rm?.let { ChartPoint(s.at, Fmt.toDisplayWeight(it, unit)) } },
-                            stringResource(R.string.chart_e1rm), ul)
                         LineChart(sessions.mapNotNull { s -> s.totalReps?.let { ChartPoint(s.at, it.toDouble()) } },
                             stringResource(R.string.chart_total_reps), stringResource(R.string.unit_reps))
                         LineChart(sessions.mapNotNull { s -> s.avgRir?.let { ChartPoint(s.at, it) } },

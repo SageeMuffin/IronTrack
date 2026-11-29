@@ -309,13 +309,11 @@
     <string name="duration_actual">Réelle : %1$s</string>
     <string name="duration_difference">Écart : %1$s</string>
     <string name="record_max_weight">Charge max : %1$s</string>
-    <string name="record_e1rm">1RM estimé : %1$s</string>
     <string name="record_max_reps">Répétitions max : %1$d</string>
     <string name="last_done_on">Dernière fois : %1$s</string>
     <string name="personal_records">Records personnels</string>
     <string name="sessions_done">Séances réalisées : %1$d</string>
     <string name="chart_max_weight">Charge maximale</string>
-    <string name="chart_e1rm">1RM estimé (Epley)</string>
     <string name="chart_total_reps">Répétitions totales</string>
     <string name="chart_avg_rir">RIR moyen</string>
     <string name="no_history_for_exercise">Aucune série réalisée pour cet exercice.</string>

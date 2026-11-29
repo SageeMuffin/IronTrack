@@ -61,7 +61,6 @@ import com.irontrack.app.ui.components.workoutStatusToEntry
 import com.irontrack.app.ui.navigation.Routes
 import com.irontrack.app.ui.weightText
 import com.irontrack.core.util.Durations
-import com.irontrack.core.util.Units
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
@@ -72,7 +71,6 @@ data class ExerciseRecord(
     val name: String,
     val maxWeightKg: Double?,
     val repsAtMaxWeight: Int?,
-    val best1rmKg: Double?,
     val maxReps: Int?,
     val lastAt: Long,
 )
@@ -80,13 +78,11 @@ data class ExerciseRecord(
 fun computeRecords(rows: List<CompletedSetRow>): List<ExerciseRecord> =
     rows.groupBy { it.exerciseId }.map { (id, list) ->
         val heaviest = list.filter { it.actualWeightKg != null }.maxWithOrNull(compareBy({ it.actualWeightKg }, { it.actualReps ?: 0 }))
-        val best1rm = list.mapNotNull { r -> if (r.actualWeightKg != null && r.actualReps != null && r.actualReps > 0) Units.epley1rm(r.actualWeightKg, r.actualReps) else null }.maxOrNull()
         ExerciseRecord(
             exerciseId = id,
             name = list.first().exerciseName,
             maxWeightKg = heaviest?.actualWeightKg,
             repsAtMaxWeight = heaviest?.actualReps,
-            best1rmKg = best1rm,
             maxReps = list.mapNotNull { it.actualReps }.maxOrNull(),
             lastAt = list.maxOf { it.startedAt },
         )
@@ -210,7 +206,6 @@ private fun RecordCard(r: ExerciseRecord, modifier: Modifier = Modifier, onClick
             weightText(r.maxWeightKg)?.let { w ->
                 Text(stringResource(R.string.record_max_weight, w + (r.repsAtMaxWeight?.let { " × $it" } ?: "")), style = MaterialTheme.typography.bodyMedium)
             }
-            weightText(r.best1rmKg)?.let { Text(stringResource(R.string.record_e1rm, it), style = MaterialTheme.typography.bodyMedium) }
             r.maxReps?.let { Text(stringResource(R.string.record_max_reps, it), style = MaterialTheme.typography.bodyMedium) }
             Text(stringResource(R.string.last_done_on, Fmt.date(r.lastAt)), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
