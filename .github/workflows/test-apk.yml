@@ -53,7 +53,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          notes="APK de test (IronTrack Debug, signé avec une clé de développement). Il s'installe à côté de la version officielle et n'est pas une version de production. Compilé depuis ${GITHUB_SHA}."
+          notes="APK de test (Roburmane Debug, signé avec une clé de développement). Il s'installe à côté de la version officielle et n'est pas une version de production. Compilé depuis ${GITHUB_SHA}."
           if gh release view TEST --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
             gh release upload TEST dist/IronTrack-TEST.apk dist/IronTrack-TEST.apk.sha256 --clobber --repo "$GITHUB_REPOSITORY"
             gh release edit TEST --notes "$notes" --repo "$GITHUB_REPOSITORY"

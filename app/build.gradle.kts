@@ -40,7 +40,7 @@ android {
         versionName = appVersionName
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         buildConfigField("String", "UPDATE_REPO_OWNER", "\"SageeMuffin\"")
-        buildConfigField("String", "UPDATE_REPO_NAME", "\"IronTrack\"")
+        buildConfigField("String", "UPDATE_REPO_NAME", "\"Roburmane\"")
         vectorDrawables { useSupportLibrary = true }
     }
 
@@ -62,13 +62,13 @@ android {
         debug {
             applicationIdSuffix = ".debug"
             versionNameSuffix = "-debug"
-            resValue("string", "app_name", "IronTrack Debug")
+            resValue("string", "app_name", "Roburmane Debug")
         }
         release {
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
-            resValue("string", "app_name", "IronTrack")
+            resValue("string", "app_name", "Roburmane")
             if (hasReleaseSigning) signingConfig = signingConfigs.getByName("release")
         }
     }

@@ -64,7 +64,7 @@ class ShareFormatException(message: String) : Exception(message)
 
 object ProgramShareCodec {
     /** Adresse de la page qui ouvre le lien dans IronTrack (GitHub Pages du dépôt). */
-    const val DEFAULT_BASE_URL = "https://sageemuffin.github.io/IronTrack/p/"
+    const val DEFAULT_BASE_URL = "https://sageemuffin.github.io/Roburmane/p/"
     private const val VERSION = "1"
     private const val MAX_ENCODED = 300_000
     private const val MAX_JSON_BYTES = 2_000_000
@@ -93,7 +93,8 @@ object ProgramShareCodec {
 
     /** Extrait la donnée d'un lien IronTrack (https ou irontrack://) présent dans un texte, ou null. */
     fun extractPayload(text: String): String? {
-        if (!text.contains("irontrack", ignoreCase = true)) return null
+        // « irontrack » couvre irontrack:// et les anciens liens /IronTrack/p ; « roburmane » les liens /Roburmane/p.
+        if (!text.contains("irontrack", ignoreCase = true) && !text.contains("roburmane", ignoreCase = true)) return null
         return payloadRegex.find(text)?.groupValues?.get(1)
     }
 

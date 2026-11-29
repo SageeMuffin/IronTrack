@@ -65,7 +65,7 @@ class BackupManager(private val context: Context, private val db: IronTrackDatab
         val text = context.contentResolver.openInputStream(uri)?.use { it.readBytes().decodeToString() }
             ?: error("Impossible de lire le fichier")
         val file = json.decodeFromString(BackupFile.serializer(), text)
-        require(file.format == "irontrack-backup") { "Ce fichier n'est pas une sauvegarde IronTrack" }
+        require(file.format == "irontrack-backup") { "Ce fichier n'est pas une sauvegarde Roburmane" }
         val d = db.backupDao()
         db.withTransaction {
             d.clearWorkoutSets(); d.clearWorkoutExercises(); d.clearWorkouts(); d.clearReschedules()

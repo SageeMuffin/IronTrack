@@ -1,6 +1,6 @@
-# IronTrack
+# Roburmane
 
-IronTrack est une application Android native de planification et de suivi d'entraînement de musculation, entièrement en français et 100 % hors ligne.
+Roburmane est une application Android native de planification et de suivi d'entraînement de musculation, entièrement en français et 100 % hors ligne.
 
 - Programmes avec alternance **Semaine A / Semaine B**, séances par jour de la semaine, heure et durée estimée facultatives.
 - **Séances sans jour fixe** : un programme peut ne contenir que des séances libres, lancées à n'importe quel moment depuis l'accueil (ou depuis l'éditeur de séance). Toute séance du programme peut aussi être commencée un autre jour que celui prévu.
@@ -19,9 +19,9 @@ Android 10 (API 29) minimum.
 
 ---
 
-## Installer IronTrack sur un téléphone
+## Installer Roburmane sur un téléphone
 
-1. Sur le téléphone, ouvrez la page [Releases](https://github.com/SageeMuffin/IronTrack/releases/latest) du dépôt.
+1. Sur le téléphone, ouvrez la page [Releases](https://github.com/SageeMuffin/Roburmane/releases/latest) du dépôt.
 2. Téléchargez `IronTrack-vX.Y.Z.apk`.
 3. (Recommandé) Vérifiez l'empreinte : elle doit correspondre au fichier `IronTrack-vX.Y.Z.apk.sha256` publié à côté.
 4. Ouvrez l'APK. Android demande d'autoriser votre navigateur (ou gestionnaire de fichiers) à **installer des applications inconnues** : activez « Autoriser cette source », revenez en arrière, puis touchez **Installer**.
@@ -30,27 +30,27 @@ Play Protect peut afficher un avertissement pour une application qui ne vient pa
 
 ## Mettre à jour
 
-Dans l'application : **Paramètres → À propos d'IronTrack → Rechercher une mise à jour**.
+Dans l'application : **Paramètres → À propos de Roburmane → Rechercher une mise à jour**.
 
-- IronTrack interroge GitHub Releases au plus une fois par 24 h automatiquement (désactivable), et ignore les brouillons et préversions (sauf option contraire).
+- Roburmane interroge GitHub Releases au plus une fois par 24 h automatiquement (désactivable), et ignore les brouillons et préversions (sauf option contraire).
 - La mise à jour est téléchargée, puis vérifiée : taille, empreinte SHA-256, nom de paquet, numéro de version et certificat de signature identique à celui de l'application installée.
-- L'installation passe toujours par l'installateur officiel d'Android, qui demande votre confirmation. La première fois, Android demande d'autoriser IronTrack à installer des applications : l'application explique la démarche et ouvre le bon écran de réglages.
+- L'installation passe toujours par l'installateur officiel d'Android, qui demande votre confirmation. La première fois, Android demande d'autoriser Roburmane à installer des applications : l'application explique la démarche et ouvre le bon écran de réglages.
 
 Vos données sont conservées lors d'une mise à jour (même identifiant d'application, même signature).
 
 ### Version de développement et version de production
 
-La version de développement (`IronTrack Debug`, identifiant `com.irontrack.app.debug`) est signée avec la clé de débogage locale. Elle s'installe **à côté** de la version de production (`com.irontrack.app`) et ne la remplace pas : les deux ont des données séparées. Android refuse de mettre à jour une application avec un APK signé par une autre clé ; IronTrack le détecte et n'essaie jamais de forcer l'installation. Pour passer d'une installation signée avec une autre clé à la version de production, exportez vos données (Paramètres → Exporter mes données), désinstallez l'ancienne version, installez la nouvelle puis restaurez la sauvegarde.
+La version de développement (`Roburmane Debug`, identifiant `com.irontrack.app.debug`) est signée avec la clé de débogage locale. Elle s'installe **à côté** de la version de production (`com.irontrack.app`) et ne la remplace pas : les deux ont des données séparées. Android refuse de mettre à jour une application avec un APK signé par une autre clé ; Roburmane le détecte et n'essaie jamais de forcer l'installation. Pour passer d'une installation signée avec une autre clé à la version de production, exportez vos données (Paramètres → Exporter mes données), désinstallez l'ancienne version, installez la nouvelle puis restaurez la sauvegarde.
 
 ---
 
 ## Partager un programme
 
 Dans **Programmes**, ouvrez un programme puis touchez l'icône de partage (ou menu ⋮ → « Partager le programme »).
-IronTrack envoie un lien par WhatsApp, SMS, e-mail, etc. Le programme complet (séances, exercices, séries, cibles,
+Roburmane envoie un lien par WhatsApp, SMS, e-mail, etc. Le programme complet (séances, exercices, séries, cibles,
 durées estimées) est contenu dans le lien lui-même : aucun serveur ni compte n'est nécessaire.
 
-Votre ami ouvre le lien sur son téléphone, touche « Ajouter dans IronTrack », puis confirme dans l'application.
+Votre ami ouvre le lien sur son téléphone, touche « Ajouter dans Roburmane », puis confirme dans l'application.
 Si le lien ne s'ouvre pas dans l'application, il peut le copier et le coller dans **Programmes → Importer un programme**.
 
 La page qui reçoit le lien est hébergée par GitHub Pages depuis le dossier `docs/`. À activer une seule fois :

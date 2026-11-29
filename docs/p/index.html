@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
-<title>Programme IronTrack</title>
+<title>Programme Roburmane</title>
 <style>
   :root { --bg:#121316; --card:#1c1d21; --text:#e4e2e6; --muted:#a9abb3; --accent:#ff6b2c; }
   * { box-sizing: border-box; }
@@ -24,15 +24,15 @@
 </head>
 <body>
 <main>
-  <div class="brand">IronTrack</div>
+  <div class="brand">Roburmane</div>
   <h1 id="title">Programme partagé</h1>
   <div id="summary"></div>
-  <a id="open" class="btn primary" href="#">Ajouter dans IronTrack</a>
+  <a id="open" class="btn primary" href="#">Ajouter dans Roburmane</a>
   <button id="copy" class="btn secondary" type="button">Copier le lien</button>
-  <a class="btn secondary" href="https://github.com/SageeMuffin/IronTrack/releases">Installer IronTrack</a>
+  <a class="btn secondary" href="https://github.com/SageeMuffin/Roburmane/releases">Installer Roburmane</a>
   <p class="help">
-    Touchez « Ajouter dans IronTrack » : l'application s'ouvre et vous demande confirmation avant d'ajouter le programme.<br><br>
-    Si rien ne se passe, copiez le lien puis, dans IronTrack, allez dans <b>Programmes → Importer un programme</b>
+    Touchez « Ajouter dans Roburmane » : l'application s'ouvre et vous demande confirmation avant d'ajouter le programme.<br><br>
+    Si rien ne se passe, copiez le lien puis, dans Roburmane, allez dans <b>Programmes → Importer un programme</b>
     et collez-le dans la zone de texte.
   </p>
 </main>
@@ -48,7 +48,7 @@
     open.style.display = "none";
     return;
   }
-  var fallback = "https://github.com/SageeMuffin/IronTrack/releases";
+  var fallback = "https://github.com/SageeMuffin/Roburmane/releases";
   var isAndroid = /Android/i.test(navigator.userAgent);
   open.href = isAndroid
     ? "intent://programme?d=" + payload + "#Intent;scheme=irontrack;S.browser_fallback_url=" + encodeURIComponent(fallback) + ";end"

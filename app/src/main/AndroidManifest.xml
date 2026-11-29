@@ -54,6 +54,8 @@
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" android:host="sageemuffin.github.io" android:pathPrefix="/Roburmane/p" />
+                <!-- Anciens liens, d'avant le renommage du dépôt. -->
                 <data android:scheme="https" android:host="sageemuffin.github.io" android:pathPrefix="/IronTrack/p" />
             </intent-filter>
             <intent-filter>
