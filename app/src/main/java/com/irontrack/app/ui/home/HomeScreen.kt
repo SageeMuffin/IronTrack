@@ -1,35 +1,53 @@
 package com.irontrack.app.ui.home
 
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.outlined.FitnessCenter
+import androidx.compose.material.icons.outlined.Insights
+import androidx.compose.material.icons.outlined.NightsStay
+import androidx.compose.material.icons.outlined.SystemUpdate
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -48,6 +66,14 @@ import com.irontrack.app.ui.appViewModel
 import com.irontrack.app.ui.components.AppScaffold
 import com.irontrack.app.ui.components.ConfirmDialog
 import com.irontrack.app.ui.components.EmptyState
+import com.irontrack.app.ui.components.GradientButton
+import com.irontrack.app.ui.components.IronCard
+import com.irontrack.app.ui.components.ProgressRing
+import com.irontrack.app.ui.components.statusColor
+import com.irontrack.app.ui.theme.accentBrush
+import com.irontrack.app.ui.theme.pressScale
+import com.irontrack.app.ui.theme.rememberEntrance
+import com.irontrack.app.ui.theme.staggered
 import com.irontrack.app.ui.components.StatusPill
 import com.irontrack.app.ui.components.WeekPill
 import com.irontrack.app.ui.navigation.Routes
@@ -117,44 +143,51 @@ fun HomeScreen(nav: NavHostController) {
     fun guarded(action: () -> Unit) { if (state.inProgress != null) confirmStart = action else action() }
     val latest = com.irontrack.app.ui.LocalAppSettings.current.latestKnownVersion
     val updateAvailable = latest?.let { com.irontrack.core.util.SemVer.parse(it) }?.let { it.code > com.irontrack.app.BuildConfig.VERSION_CODE } == true
+    val entrance = rememberEntrance()
 
     AppScaffold(title = stringResource(R.string.app_title)) { padding ->
-        LazyColumn(Modifier.fillMaxSize().padding(padding).padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            item {
-                Text(FrenchFormat.formatLong(state.today), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                state.snapshot?.program?.let { p ->
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 4.dp)) {
-                        Text(p.program.name, style = MaterialTheme.typography.bodyMedium)
-                        if (p.program.abEnabled) {
-                            WeekPill(ScheduleService.currentWeek(p, state.today, state.firstDay).name)
+        LazyColumn(
+            Modifier.fillMaxSize().padding(padding),
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 28.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
+        ) {
+            // Chaque bloc apparaît en cascade à l'ouverture, puis se replace en douceur quand la liste change.
+            var position = 0
+            fun LazyListScope.block(key: String, content: @Composable () -> Unit) {
+                val index = position++
+                item(key = key) { Box(Modifier.animateItem().staggered(entrance, index)) { content() } }
+            }
+
+            block("header") {
+                Column {
+                    Text(FrenchFormat.formatLong(state.today), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    state.snapshot?.program?.let { p ->
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 6.dp)) {
+                            Text(p.program.name, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.weight(1f, fill = false))
+                            if (p.program.abEnabled) {
+                                WeekPill(ScheduleService.currentWeek(p, state.today, state.firstDay).name)
+                            }
                         }
                     }
                 }
             }
             if (updateAvailable) {
-                item {
-                    Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer)) {
-                        Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Text(stringResource(R.string.update_available), modifier = Modifier.weight(1f))
-                            OutlinedButton(onClick = { nav.navigate(Routes.ABOUT) }) { Text(stringResource(R.string.action_view)) }
+                block("update") {
+                    IronCard(Modifier.fillMaxWidth(), onClick = { nav.navigate(Routes.ABOUT) }, containerColor = MaterialTheme.colorScheme.secondaryContainer, outlined = false) {
+                        Row(Modifier.padding(horizontal = 16.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                            Icon(Icons.Outlined.SystemUpdate, contentDescription = null)
+                            Text(stringResource(R.string.update_available), modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
+                            Text(stringResource(R.string.action_view), style = MaterialTheme.typography.labelLarge)
                         }
                     }
                 }
             }
             state.inProgress?.let { w ->
-                item {
-                    Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)) {
-                        Column(Modifier.padding(16.dp)) {
-                            Text(stringResource(R.string.home_in_progress), style = MaterialTheme.typography.labelLarge)
-                            Text(w.name, style = MaterialTheme.typography.titleLarge)
-                            Spacer(Modifier.height(8.dp))
-                            Button(onClick = { nav.navigate(Routes.workout(w.id)) }) { Text(stringResource(R.string.action_resume_workout)) }
-                        }
-                    }
-                }
+                block("in_progress") { InProgressCard(w.name) { nav.navigate(Routes.workout(w.id)) } }
             }
             if (state.snapshot?.program == null && state.snapshot != null) {
-                item {
+                block("no_program") {
                     EmptyState(stringResource(R.string.home_no_program_title), stringResource(R.string.home_no_program_message)) {
                         Button(onClick = { nav.navigateTab(Routes.PROGRAMS) }) { Text(stringResource(R.string.action_create_program)) }
                     }
@@ -162,9 +195,9 @@ fun HomeScreen(nav: NavHostController) {
             }
             val todays = state.todayEntries.filter { it.session != null }
             if (todays.isNotEmpty()) {
-                item { Text(stringResource(R.string.home_today), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold) }
-                todays.forEach { e ->
-                    item {
+                block("today_title") { BlockTitle(stringResource(R.string.home_today)) }
+                todays.forEachIndexed { i, e ->
+                    block("today_${e.session?.session?.id}_$i") {
                         TodayCard(e, onStart = { guarded { vm.start(e, openWorkout) } }, onOpen = { e.workout?.let { nav.navigate(if (it.status == "IN_PROGRESS") Routes.workout(it.id) else Routes.workoutDetail(it.id)) } })
                     }
                 }
@@ -172,73 +205,74 @@ fun HomeScreen(nav: NavHostController) {
             if (isFreeProgram(state.snapshot?.program)) {
                 // Programme sans jours attribués : on choisit sa séance quand on veut.
                 val p = state.snapshot!!.program!!
-                item {
-                    Text(stringResource(R.string.home_free_title), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-                    Text(stringResource(R.string.home_free_message), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                block("free_title") {
+                    Column {
+                        BlockTitle(stringResource(R.string.home_free_title))
+                        Text(stringResource(R.string.home_free_message), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(top = 4.dp))
+                    }
                 }
                 startableSessions(p).forEach { s ->
-                    item(key = "free_${s.session.id}") {
+                    block("free_${s.session.id}") {
                         StartSessionCard(s, showWeek = p.program.abEnabled) { guarded { vm.startSession(s, openWorkout) } }
                     }
                 }
             } else if (todays.isEmpty() && state.snapshot?.program != null) {
-                item {
-                    Card { Column(Modifier.padding(16.dp)) {
-                        Text(stringResource(R.string.home_rest_day), style = MaterialTheme.typography.titleMedium)
-                        Text(stringResource(R.string.home_rest_day_message), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    } }
+                block("rest_day") {
+                    IronCard(Modifier.fillMaxWidth()) {
+                        Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                            IconBadge(Icons.Outlined.NightsStay)
+                            Column(Modifier.weight(1f)) {
+                                Text(stringResource(R.string.home_rest_day), style = MaterialTheme.typography.titleMedium)
+                                Text(stringResource(R.string.home_rest_day_message), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                        }
+                    }
                 }
             }
             state.nextEntry?.let { n ->
-                item {
-                    Text(stringResource(R.string.home_next_workout), style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 8.dp))
-                    Card(Modifier.fillMaxWidth().padding(top = 8.dp)) {
-                        Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Column(Modifier.weight(1f)) {
-                                Text(n.title, style = MaterialTheme.typography.titleMedium)
-                                Text(
-                                    FrenchFormat.capitalize(n.date.format(FrenchFormat.shortDate)) + (n.timeOfDayMinutes?.let { " · " + FrenchFormat.time(it) } ?: ""),
-                                    style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                )
-                                n.session?.session?.estimatedDurationMinutes?.let {
-                                    Text(stringResource(R.string.estimated_duration_value, Fmt.minutes(it)), style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                block("next") {
+                    Column {
+                        BlockTitle(stringResource(R.string.home_next_workout), small = true)
+                        IronCard(Modifier.fillMaxWidth().padding(top = 10.dp)) {
+                            Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                                DateBadge(n.date)
+                                Column(Modifier.weight(1f)) {
+                                    Text(n.title, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                    Text(
+                                        FrenchFormat.capitalize(n.date.format(FrenchFormat.shortDate)) + (n.timeOfDayMinutes?.let { " · " + FrenchFormat.time(it) } ?: ""),
+                                        style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                    n.session?.session?.estimatedDurationMinutes?.let {
+                                        Text(stringResource(R.string.estimated_duration_value, Fmt.minutes(it)), style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    }
                                 }
+                                WeekPill(n.week.takeIf { state.snapshot?.program?.program?.abEnabled == true })
                             }
-                            WeekPill(n.week.takeIf { state.snapshot?.program?.program?.abEnabled == true })
                         }
                     }
                 }
             }
             val program = state.snapshot?.program
             if (program != null && !isFreeProgram(program) && startableSessions(program).isNotEmpty()) {
-                item {
-                    OutlinedButton(onClick = { picking = true }, modifier = Modifier.fillMaxWidth()) {
-                        Icon(Icons.Filled.PlayArrow, contentDescription = null)
+                block("start_other") {
+                    OutlinedButton(onClick = { picking = true }, modifier = Modifier.fillMaxWidth().height(48.dp)) {
+                        Icon(Icons.Filled.PlayArrow, contentDescription = null, modifier = Modifier.size(20.dp))
+                        Spacer(Modifier.width(8.dp))
                         Text(stringResource(R.string.action_start_other_session))
                     }
                 }
             }
             val week = state.weekEntries
             if (week.isNotEmpty()) {
-                item {
-                    val done = week.count { it.status == EntryStatus.COMPLETED || it.status == EntryStatus.PARTIAL }
-                    Card(Modifier.fillMaxWidth()) {
-                        Column(Modifier.padding(16.dp)) {
-                            Text(stringResource(R.string.home_week_progress), style = MaterialTheme.typography.titleMedium)
-                            Text(stringResource(R.string.home_week_progress_value, done, week.size), style = MaterialTheme.typography.bodyMedium)
-                            Spacer(Modifier.height(8.dp))
-                            LinearProgressIndicator(progress = { if (week.isEmpty()) 0f else done.toFloat() / week.size }, modifier = Modifier.fillMaxWidth())
-                        }
-                    }
-                }
+                block("week") { WeekProgressCard(week) }
             }
-            item {
-                Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
-                    OutlinedButton(onClick = { nav.navigateTab(Routes.PROGRAMS) }, modifier = Modifier.weight(1f)) { Text(stringResource(R.string.home_my_program)) }
-                    OutlinedButton(onClick = { nav.navigateTab(Routes.STATS) }, modifier = Modifier.weight(1f)) { Text(stringResource(R.string.home_history)) }
+            block("shortcuts") {
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth()) {
+                    ShortcutCard(Icons.Outlined.FitnessCenter, stringResource(R.string.home_my_program), Modifier.weight(1f)) { nav.navigateTab(Routes.PROGRAMS) }
+                    ShortcutCard(Icons.Outlined.Insights, stringResource(R.string.home_history), Modifier.weight(1f)) { nav.navigateTab(Routes.STATS) }
                 }
-                Spacer(Modifier.height(16.dp))
             }
         }
     }
@@ -260,13 +294,109 @@ fun HomeScreen(nav: NavHostController) {
 }
 
 @Composable
+private fun BlockTitle(text: String, small: Boolean = false) {
+    Text(text, style = if (small) MaterialTheme.typography.titleMedium else MaterialTheme.typography.titleLarge)
+}
+
+/** Pastille ronde teintée contenant une icône. */
+@Composable
+private fun IconBadge(icon: ImageVector) {
+    Box(Modifier.size(44.dp).background(MaterialTheme.colorScheme.primary.copy(alpha = 0.14f), CircleShape), contentAlignment = Alignment.Center) {
+        Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(22.dp))
+    }
+}
+
+/** Jour et mois abrégé d'une date, dans un carré teinté (prochaine séance). */
+@Composable
+private fun DateBadge(date: LocalDate) {
+    Column(
+        Modifier.size(52.dp).background(MaterialTheme.colorScheme.primary.copy(alpha = 0.14f), RoundedCornerShape(16.dp)),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
+    ) {
+        Text(date.dayOfMonth.toString(), style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.primary)
+        Text(
+            date.format(java.time.format.DateTimeFormatter.ofPattern("MMM", FrenchFormat.locale)).removeSuffix("."),
+            style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary, maxLines = 1,
+        )
+    }
+}
+
+/** Séance en cours : carte en dégradé d'accent avec un point qui pulse, cliquable pour reprendre. */
+@Composable
+private fun InProgressCard(name: String, onResume: () -> Unit) {
+    val interaction = remember { MutableInteractionSource() }
+    val pulse by rememberInfiniteTransition(label = "pulse").animateFloat(
+        initialValue = 1f, targetValue = 0.25f,
+        animationSpec = infiniteRepeatable(tween(900), RepeatMode.Reverse), label = "pulseAlpha",
+    )
+    val onAccent = MaterialTheme.colorScheme.onPrimary
+    Surface(
+        onClick = onResume,
+        modifier = Modifier.fillMaxWidth().pressScale(interaction),
+        shape = MaterialTheme.shapes.medium,
+        color = Color.Transparent,
+        contentColor = onAccent,
+        interactionSource = interaction,
+    ) {
+        Row(
+            Modifier.background(accentBrush()).padding(18.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Column(Modifier.weight(1f)) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Box(Modifier.size(8.dp).graphicsLayer { alpha = pulse }.background(onAccent, CircleShape))
+                    Text(stringResource(R.string.home_in_progress), style = MaterialTheme.typography.labelLarge)
+                }
+                Text(name, style = MaterialTheme.typography.headlineSmall, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 4.dp))
+                Text(stringResource(R.string.action_resume_workout), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 2.dp))
+            }
+            Box(Modifier.size(46.dp).background(onAccent.copy(alpha = 0.18f), CircleShape), contentAlignment = Alignment.Center) {
+                Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = null)
+            }
+        }
+    }
+}
+
+/** Progression de la semaine : anneau animé, résumé, et une pastille par séance prévue (couleur = statut). */
+@Composable
+private fun WeekProgressCard(week: List<CalendarEntry>) {
+    val done = week.count { it.status == EntryStatus.COMPLETED || it.status == EntryStatus.PARTIAL }
+    IronCard(Modifier.fillMaxWidth()) {
+        Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+            ProgressRing(progress = done.toFloat() / week.size, modifier = Modifier.size(68.dp)) {
+                Text("$done/${week.size}", style = MaterialTheme.typography.titleMedium)
+            }
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(stringResource(R.string.home_week_progress), style = MaterialTheme.typography.titleMedium)
+                Text(stringResource(R.string.home_week_progress_value, done, week.size), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.padding(top = 4.dp)) {
+                    week.take(14).forEach { e -> Box(Modifier.size(width = 18.dp, height = 6.dp).background(statusColor(e.status), CircleShape)) }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ShortcutCard(icon: ImageVector, label: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    IronCard(modifier, onClick = onClick) {
+        Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(22.dp))
+            Text(label, style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+    }
+}
+
+@Composable
 private fun TodayCard(e: CalendarEntry, onStart: () -> Unit, onOpen: () -> Unit) {
     val s = e.session ?: return
-    Card(Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(16.dp)) {
+    IronCard(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(18.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
-                    Text(s.session.name, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+                    Text(s.session.name, style = MaterialTheme.typography.headlineSmall)
                     val sub = buildList {
                         e.timeOfDayMinutes?.let { add(FrenchFormat.time(it)) }
                         s.session.estimatedDurationMinutes?.let { add(Fmt.minutes(it)) }
@@ -276,25 +406,30 @@ private fun TodayCard(e: CalendarEntry, onStart: () -> Unit, onOpen: () -> Unit)
                 if (e.status != EntryStatus.TODAY) StatusPill(e.status)
             }
             if (s.exercises.isNotEmpty()) {
-                HorizontalDivider(Modifier.padding(vertical = 10.dp))
-                s.sortedExercises.forEach { ex ->
-                    Column(Modifier.padding(vertical = 4.dp)) {
-                        val count = ex.sets.size
-                        Text(
-                            ex.exercise.name + if (count > 0) " — " + pluralSets(count) else "",
-                            style = MaterialTheme.typography.bodyLarge,
-                        )
-                        PreviousPerformanceText(ex.exercise.id, excludeWorkoutId = e.workout?.id ?: -1)
+                Spacer(Modifier.height(14.dp))
+                s.sortedExercises.forEachIndexed { i, ex ->
+                    Row(Modifier.padding(vertical = 5.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Box(Modifier.size(24.dp).background(MaterialTheme.colorScheme.surfaceContainerHighest, CircleShape), contentAlignment = Alignment.Center) {
+                            Text((i + 1).toString(), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                        Column(Modifier.weight(1f)) {
+                            val count = ex.sets.size
+                            Text(
+                                ex.exercise.name + if (count > 0) " — " + pluralSets(count) else "",
+                                style = MaterialTheme.typography.bodyLarge,
+                            )
+                            PreviousPerformanceText(ex.exercise.id, excludeWorkoutId = e.workout?.id ?: -1)
+                        }
                     }
                 }
             }
-            Spacer(Modifier.height(12.dp))
+            Spacer(Modifier.height(16.dp))
             when (e.status) {
                 EntryStatus.COMPLETED, EntryStatus.PARTIAL, EntryStatus.IN_PROGRESS ->
-                    OutlinedButton(onClick = onOpen, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.action_view_workout)) }
-                else -> Button(onClick = onStart, modifier = Modifier.fillMaxWidth().height(52.dp)) {
+                    OutlinedButton(onClick = onOpen, modifier = Modifier.fillMaxWidth().height(48.dp)) { Text(stringResource(R.string.action_view_workout)) }
+                else -> GradientButton(onClick = onStart, modifier = Modifier.fillMaxWidth().height(54.dp)) {
                     Icon(Icons.Filled.PlayArrow, contentDescription = null)
-                    Text(stringResource(R.string.action_start_workout), style = MaterialTheme.typography.titleMedium)
+                    Text(stringResource(R.string.action_start_workout))
                 }
             }
         }

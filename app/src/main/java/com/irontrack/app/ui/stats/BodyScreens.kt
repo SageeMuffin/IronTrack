@@ -42,6 +42,7 @@ import androidx.lifecycle.viewModelScope
 import androidx.navigation.NavHostController
 import com.irontrack.app.AppContainer
 import com.irontrack.app.R
+import com.irontrack.app.ui.components.IronCard
 import com.irontrack.app.data.db.BodyMeasurementEntity
 import com.irontrack.app.data.repo.BodyRepository
 import com.irontrack.app.data.repo.WeightUnitPref
@@ -141,7 +142,7 @@ fun BodyTab(nav: NavHostController) {
     var adding by remember { mutableStateOf<BodyMetric?>(null) }
     val data = all
 
-    LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         item {
             Button(onClick = { choosing = true }, modifier = Modifier.fillMaxWidth()) {
                 Icon(Icons.Filled.Add, contentDescription = null)
@@ -169,7 +170,7 @@ fun BodyTab(nav: NavHostController) {
 @Composable
 private fun MetricCard(m: BodyMetric, list: List<BodyMeasurementEntity>, onClick: () -> Unit) {
     val s = BodyStats.summary(BodyRepository.points(list)) ?: return
-    Card(Modifier.fillMaxWidth().clickable(onClick = onClick)) {
+    IronCard(Modifier.fillMaxWidth(), onClick = onClick) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(metricLabel(m), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
@@ -293,7 +294,7 @@ fun BodyMetricScreen(nav: NavHostController, key: String) {
             }
             if (list.isNotEmpty()) {
                 item {
-                    Card(Modifier.fillMaxWidth()) {
+                    IronCard(Modifier.fillMaxWidth()) {
                         LineChart(
                             points = list.map { ChartPoint(dayMillis(it.epochDay), toDisplay(metric, it.value, unit)) },
                             title = stringResource(R.string.body_chart_title),

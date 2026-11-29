@@ -37,6 +37,7 @@ import androidx.lifecycle.viewModelScope
 import androidx.navigation.NavHostController
 import com.irontrack.app.AppContainer
 import com.irontrack.app.R
+import com.irontrack.app.ui.components.IronCard
 import com.irontrack.app.ui.components.DeltaBadge
 import com.irontrack.core.util.PerformanceDelta
 import com.irontrack.app.data.db.ExerciseSetHistoryRow
@@ -115,7 +116,7 @@ private fun ExerciseResultCard(ex: WorkoutExerciseFull, workoutId: Long, started
     val prev by produceState<PreviousPerformance?>(null, ex.exercise.id, workoutId) {
         value = c.workouts.previousPerformance(ex.exercise.id, workoutId, before = startedAt)
     }
-    Card(Modifier.fillMaxWidth().clickable(onClick = onOpenStats)) {
+    IronCard(Modifier.fillMaxWidth(), onClick = onOpenStats) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(ex.exercise.name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
             val sets = ex.sortedSets
@@ -201,7 +202,7 @@ fun ExerciseStatsScreen(nav: NavHostController, exerciseId: Long) {
                 val maxW = sessions.mapNotNull { it.maxWeight }.maxOrNull()
                 val best = sessions.mapNotNull { it.best1rm }.maxOrNull()
                 val maxReps = rows.mapNotNull { it.actualReps }.maxOrNull()
-                Card(Modifier.fillMaxWidth()) {
+                IronCard(Modifier.fillMaxWidth()) {
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                         Text(stringResource(R.string.personal_records), style = MaterialTheme.typography.titleMedium)
                         weightText(maxW)?.let { Text(stringResource(R.string.record_max_weight, it)) }
@@ -212,7 +213,7 @@ fun ExerciseStatsScreen(nav: NavHostController, exerciseId: Long) {
                 }
             }
             item {
-                Card(Modifier.fillMaxWidth()) {
+                IronCard(Modifier.fillMaxWidth()) {
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
                         LineChart(sessions.mapNotNull { s -> s.maxWeight?.let { ChartPoint(s.at, Fmt.toDisplayWeight(it, unit)) } },
                             stringResource(R.string.chart_max_weight), ul)
@@ -227,7 +228,7 @@ fun ExerciseStatsScreen(nav: NavHostController, exerciseId: Long) {
             }
             item { SectionTitle(stringResource(R.string.tab_history)) }
             items(sessions.reversed(), key = { it.workoutId }) { s ->
-                Card(Modifier.fillMaxWidth().clickable { nav.navigate(Routes.workoutDetail(s.workoutId)) }) {
+                IronCard(Modifier.fillMaxWidth(), onClick = { nav.navigate(Routes.workoutDetail(s.workoutId)) }) {
                     Column(Modifier.padding(12.dp)) {
                         Text(Fmt.date(s.at) + " · " + s.name, style = MaterialTheme.typography.titleSmall)
                         s.sets.forEach { r ->

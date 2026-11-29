@@ -63,6 +63,7 @@ import androidx.lifecycle.viewModelScope
 import androidx.navigation.NavHostController
 import com.irontrack.app.AppContainer
 import com.irontrack.app.R
+import com.irontrack.app.ui.components.IronCard
 import com.irontrack.app.data.db.PlannedSetEntity
 import com.irontrack.app.data.db.SessionEntity
 import com.irontrack.app.data.db.SessionExerciseEntity
@@ -166,7 +167,7 @@ fun SessionEditorScreen(nav: NavHostController, sessionId: Long) {
         if (s == null) return@AppScaffold
         val days = stringArrayResource(R.array.weekdays)
         Column(Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp)) {
-            Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh)) {
+            IronCard(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh) {
                 Box {
                     SettingRow(
                         title = stringResource(R.string.session_day),
@@ -351,7 +352,7 @@ private fun SessionExerciseCard(
 ) {
     var expanded by remember { mutableStateOf(false) }
     val sets = ex.sortedSets
-    Card(Modifier.fillMaxWidth().animateContentSize()) {
+    IronCard(Modifier.fillMaxWidth().animateContentSize()) {
         Column(Modifier.padding(vertical = 8.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.clickable { expanded = !expanded }.padding(end = 8.dp)) {
                 Icon(Icons.Filled.DragHandle, contentDescription = stringResource(R.string.drag_to_reorder),

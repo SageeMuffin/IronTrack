@@ -1,11 +1,21 @@
 package com.irontrack.app.ui.theme
 
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Shapes
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.ReadOnlyComposable
+import androidx.compose.runtime.SideEffect
+import androidx.compose.ui.platform.LocalView
+import androidx.core.view.WindowCompat
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.unit.dp
 import com.irontrack.app.data.repo.AccentColor
 import com.irontrack.app.data.repo.ThemePref
 
@@ -46,26 +56,30 @@ private fun darkScheme(a: AccentPalette, oled: Boolean) = darkColorScheme(
     onPrimary = a.darkOnPrimary,
     primaryContainer = a.darkContainer,
     onPrimaryContainer = a.darkOnContainer,
-    secondary = Color(0xFF9FB4D8),
+    secondary = Color(0xFF9DB2D6),
     onSecondary = Color(0xFF0D1B33),
-    secondaryContainer = Color(0xFF263449),
+    secondaryContainer = Color(0xFF242F42),
     onSecondaryContainer = Color(0xFFD6E3FF),
-    background = if (oled) Color.Black else Color(0xFF121316),
-    onBackground = Color(0xFFE4E2E6),
-    surface = if (oled) Color.Black else Color(0xFF121316),
-    onSurface = Color(0xFFE4E2E6),
-    surfaceVariant = if (oled) Color(0xFF1A1B1F) else Color(0xFF2A2C31),
-    onSurfaceVariant = Color(0xFFC4C6CF),
-    surfaceContainerLowest = Color.Black,
-    surfaceContainerLow = if (oled) Color(0xFF07070A) else Color(0xFF18191D),
-    surfaceContainer = if (oled) Color(0xFF0C0C0F) else Color(0xFF1C1D21),
-    surfaceContainerHigh = if (oled) Color(0xFF141519) else Color(0xFF24262B),
-    surfaceContainerHighest = if (oled) Color(0xFF1C1D21) else Color(0xFF2E3036),
-    surfaceBright = if (oled) Color(0xFF1C1D21) else Color(0xFF34363C),
-    surfaceDim = Color.Black,
-    outline = Color(0xFF8E9099),
-    outlineVariant = if (oled) Color(0xFF2E3036) else Color(0xFF44464E),
+    tertiary = WeekBColor,
+    onTertiary = Color(0xFF1F0A33),
+    background = if (oled) Color.Black else Color(0xFF0D0E12),
+    onBackground = Color(0xFFECEDF2),
+    surface = if (oled) Color.Black else Color(0xFF0D0E12),
+    onSurface = Color(0xFFECEDF2),
+    surfaceVariant = if (oled) Color(0xFF17191E) else Color(0xFF242730),
+    onSurfaceVariant = Color(0xFFA9ADBA),
+    surfaceContainerLowest = if (oled) Color.Black else Color(0xFF08090C),
+    surfaceContainerLow = if (oled) Color(0xFF08090B) else Color(0xFF13151A),
+    surfaceContainer = if (oled) Color(0xFF0E0F13) else Color(0xFF171920),
+    surfaceContainerHigh = if (oled) Color(0xFF15171C) else Color(0xFF1E2129),
+    surfaceContainerHighest = if (oled) Color(0xFF1D2026) else Color(0xFF272B35),
+    surfaceBright = if (oled) Color(0xFF1D2026) else Color(0xFF30343F),
+    surfaceDim = if (oled) Color.Black else Color(0xFF0D0E12),
+    outline = Color(0xFF7C8090),
+    outlineVariant = if (oled) Color(0xFF23262E) else Color(0xFF2C303B),
+    scrim = Color.Black,
     error = MissedRed,
+    onError = Color(0xFF2A0000),
 )
 
 private fun lightScheme(a: AccentPalette) = lightColorScheme(
@@ -74,12 +88,55 @@ private fun lightScheme(a: AccentPalette) = lightColorScheme(
     primaryContainer = a.lightContainer,
     onPrimaryContainer = a.lightOnContainer,
     secondary = Color(0xFF465E8A),
-    secondaryContainer = Color(0xFFD6E3FF),
-    background = Color(0xFFFBF8F6),
-    surface = Color(0xFFFBF8F6),
-    surfaceVariant = Color(0xFFEDE7E3),
+    onSecondary = Color.White,
+    secondaryContainer = Color(0xFFDFE7F7),
+    onSecondaryContainer = Color(0xFF14233F),
+    tertiary = Color(0xFF8A45CC),
+    background = Color(0xFFF4F5F8),
+    onBackground = Color(0xFF15161B),
+    surface = Color(0xFFF4F5F8),
+    onSurface = Color(0xFF15161B),
+    surfaceVariant = Color(0xFFE6E7EE),
+    onSurfaceVariant = Color(0xFF575B68),
+    surfaceContainerLowest = Color.White,
+    surfaceContainerLow = Color(0xFFFCFCFE),
+    surfaceContainer = Color.White,
+    surfaceContainerHigh = Color(0xFFF7F7FA),
+    surfaceContainerHighest = Color(0xFFECEDF2),
+    surfaceBright = Color.White,
+    surfaceDim = Color(0xFFDEDFE6),
+    outline = Color(0xFF858896),
+    outlineVariant = Color(0xFFDCDDE5),
     error = Color(0xFFBA1A1A),
 )
+
+/** Coins généreux et cohérents : cartes à 22 dp, feuilles et dialogues à 28 dp, champs à 12 dp. */
+private val IronShapes = Shapes(
+    extraSmall = RoundedCornerShape(10.dp),
+    small = RoundedCornerShape(14.dp),
+    medium = RoundedCornerShape(22.dp),
+    large = RoundedCornerShape(26.dp),
+    extraLarge = RoundedCornerShape(30.dp),
+)
+
+/** Décale la teinte d'une couleur (en degrés) en gardant sa saturation et sa luminosité. */
+private fun Color.shiftHue(degrees: Float): Color {
+    val hsv = FloatArray(3)
+    android.graphics.Color.colorToHSV(toArgb(), hsv)
+    return Color.hsv(((hsv[0] + degrees) % 360f + 360f) % 360f, hsv[1], hsv[2], alpha)
+}
+
+/** Dégradé d'accent (boutons principaux, carte « séance en cours ») : il suit la couleur choisie dans les paramètres. */
+@Composable
+@ReadOnlyComposable
+fun accentBrush(): Brush {
+    val primary = MaterialTheme.colorScheme.primary
+    return Brush.linearGradient(
+        colors = listOf(primary.shiftHue(14f), primary, primary.shiftHue(-16f)),
+        start = Offset.Zero,
+        end = Offset(Float.POSITIVE_INFINITY, Float.POSITIVE_INFINITY),
+    )
+}
 
 @Composable
 fun IronTrackTheme(theme: ThemePref, accent: AccentColor = AccentColor.ORANGE, oledBlack: Boolean = false, content: @Composable () -> Unit) {
@@ -89,5 +146,21 @@ fun IronTrackTheme(theme: ThemePref, accent: AccentColor = AccentColor.ORANGE, o
         ThemePref.SYSTEM -> isSystemInDarkTheme()
     }
     val palette = accent.palette()
-    MaterialTheme(colorScheme = if (dark) darkScheme(palette, oledBlack) else lightScheme(palette), content = content)
+    // Icônes de la barre d'état lisibles selon le thème de l'application (et non celui du téléphone).
+    val view = LocalView.current
+    if (!view.isInEditMode) {
+        SideEffect {
+            val window = (view.context as? android.app.Activity)?.window ?: return@SideEffect
+            WindowCompat.getInsetsController(window, view).apply {
+                isAppearanceLightStatusBars = !dark
+                isAppearanceLightNavigationBars = !dark
+            }
+        }
+    }
+    MaterialTheme(
+        colorScheme = if (dark) darkScheme(palette, oledBlack) else lightScheme(palette),
+        typography = IronTypography,
+        shapes = IronShapes,
+        content = content,
+    )
 }

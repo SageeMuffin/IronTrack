@@ -1,5 +1,7 @@
 package com.irontrack.app.ui.components
 
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.snapping.SnapPosition
@@ -66,14 +68,21 @@ fun WheelPicker(
     val onChange by rememberUpdatedState(onIndexChange)
     val centered by remember { derivedStateOf { centerIndex(state) } }
 
+    // Chaque cran franchi donne un léger retour haptique, comme une vraie molette.
+    val haptics = LocalHapticFeedback.current
     LaunchedEffect(state) {
-        snapshotFlow { centerIndex(state) }.distinctUntilChanged().collect { onChange(it) }
+        var first = true
+        snapshotFlow { centerIndex(state) }.distinctUntilChanged().collect {
+            if (!first) haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+            first = false
+            onChange(it)
+        }
     }
 
     Box(modifier.height(itemHeight * visibleItems), contentAlignment = Alignment.Center) {
         Box(
             Modifier.fillMaxWidth().height(itemHeight)
-                .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.14f), RoundedCornerShape(10.dp))
+                .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.14f), RoundedCornerShape(14.dp))
         )
         LazyColumn(
             state = state,
@@ -92,7 +101,11 @@ fun WheelPicker(
                         labels[i],
                         style = if (selected) MaterialTheme.typography.titleLarge else MaterialTheme.typography.bodyLarge,
                         fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
-                        color = if (selected) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
+                        color = when {
+                            selected -> MaterialTheme.colorScheme.onSurface
+                            abs(i - centered) == 1 -> MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
+                            else -> MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.35f)
+                        },
                         textAlign = TextAlign.Center,
                         maxLines = 1,
                     )

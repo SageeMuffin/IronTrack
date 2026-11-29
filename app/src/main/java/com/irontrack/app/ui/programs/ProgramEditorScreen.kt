@@ -52,6 +52,8 @@ import androidx.lifecycle.viewModelScope
 import androidx.navigation.NavHostController
 import com.irontrack.app.AppContainer
 import com.irontrack.app.R
+import com.irontrack.app.ui.components.PillTabs
+import com.irontrack.app.ui.components.IronCard
 import com.irontrack.app.data.db.ProgramFull
 import com.irontrack.app.data.db.SessionFull
 import com.irontrack.app.data.repo.ScheduleService
@@ -140,10 +142,12 @@ fun ProgramEditorScreen(nav: NavHostController, programId: Long) {
             item { ProgramHeader(p, vm, settings.firstDayOfWeek) }
             if (p.program.abEnabled) {
                 item {
-                    TabRow(selectedTabIndex = weekTab, modifier = Modifier.padding(top = 12.dp)) {
-                        Tab(selected = weekTab == 0, onClick = { weekTab = 0 }, text = { Text(stringResource(R.string.week_a)) })
-                        Tab(selected = weekTab == 1, onClick = { weekTab = 1 }, text = { Text(stringResource(R.string.week_b)) })
-                    }
+                    PillTabs(
+                        labels = listOf(stringResource(R.string.week_a), stringResource(R.string.week_b)),
+                        selectedIndex = weekTab,
+                        onSelect = { weekTab = it },
+                        modifier = Modifier.padding(top = 14.dp),
+                    )
                 }
             }
             val weekSessions = p.sessions.filter { it.session.week == week || (!p.program.abEnabled && it.session.week == "A") }
@@ -224,7 +228,7 @@ fun ProgramEditorScreen(nav: NavHostController, programId: Long) {
 
 @Composable
 private fun ProgramHeader(p: ProgramFull, vm: ProgramEditorViewModel, firstDay: java.time.DayOfWeek) {
-    Card(Modifier.fillMaxWidth().padding(top = 8.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh)) {
+    IronCard(Modifier.fillMaxWidth().padding(top = 8.dp), containerColor = MaterialTheme.colorScheme.surfaceContainerHigh) {
         Column(Modifier.padding(16.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
@@ -266,7 +270,7 @@ private fun SessionCard(
 ) {
     var menu by remember { mutableStateOf(false) }
     val alpha = if (s.session.enabled) 1f else 0.5f
-    Card(Modifier.fillMaxWidth().padding(vertical = 4.dp).clickable(onClick = onOpen)) {
+    IronCard(Modifier.fillMaxWidth().padding(vertical = 4.dp), onClick = onOpen) {
         Row(Modifier.padding(start = 16.dp, top = 10.dp, bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text(s.session.name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold,

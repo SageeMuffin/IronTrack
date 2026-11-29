@@ -1,6 +1,33 @@
 package com.irontrack.app.ui.workout
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.runtime.key
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import com.irontrack.app.ui.components.GradientButton
+import com.irontrack.app.ui.theme.Motion
+import com.irontrack.app.ui.theme.TabularNumbers
+import com.irontrack.app.ui.theme.accentBrush
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -57,6 +84,7 @@ import androidx.lifecycle.viewModelScope
 import androidx.navigation.NavHostController
 import com.irontrack.app.AppContainer
 import com.irontrack.app.R
+import com.irontrack.app.ui.components.IronCard
 import com.irontrack.app.data.db.WorkoutExerciseFull
 import com.irontrack.app.data.db.WorkoutSetEntity
 import com.irontrack.app.data.repo.PreviousPerformance
@@ -155,6 +183,9 @@ fun WorkoutScreen(nav: NavHostController, workoutId: Long) {
     var confirmDiscard by remember { mutableStateOf(false) }
     var editNotes by remember { mutableStateOf(false) }
     var menu by remember { mutableStateOf(false) }
+    // Dernier repos affiché : garde le bandeau rempli pendant qu'il glisse hors de l'écran.
+    var lastRestEndsAt by remember { mutableLongStateOf(0L) }
+    LaunchedEffect(restEndsAt) { restEndsAt?.let { lastRestEndsAt = it } }
 
     // L'écran reste allumé pendant la séance.
     val view = LocalView.current
@@ -179,7 +210,7 @@ fun WorkoutScreen(nav: NavHostController, workoutId: Long) {
             TopAppBar(
                 title = {
                     Column {
-                        Text(w?.workout?.name ?: "", maxLines = 1, style = MaterialTheme.typography.titleMedium)
+                        Text(w?.workout?.name ?: "", maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.titleMedium)
                         if (w != null) ElapsedHeader(w.workout.startedAt, w.workout.estimatedDurationMinutes.takeIf { settings.showEstimatedDuringWorkout })
                     }
                 },
@@ -194,35 +225,58 @@ fun WorkoutScreen(nav: NavHostController, workoutId: Long) {
                         }
                     }
                 },
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background),
             )
         },
-        bottomBar = { restEndsAt?.let { RestBanner(it, onSkip = vm::skipRest, onAdd = { vm.addRest(30) }) } },
+        bottomBar = {
+            AnimatedVisibility(
+                visible = restEndsAt != null,
+                enter = slideInVertically(Motion.enter(Motion.MEDIUM)) { it } + fadeIn(Motion.enter(Motion.MEDIUM)),
+                exit = slideOutVertically(Motion.exit(Motion.MEDIUM)) { it } + fadeOut(Motion.exit(Motion.MEDIUM)),
+            ) {
+                RestBanner(restEndsAt ?: lastRestEndsAt, onSkip = vm::skipRest, onAdd = { vm.addRest(30) })
+            }
+        },
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
     ) { padding ->
         if (w == null) return@Scaffold
-        LazyColumn(Modifier.fillMaxSize().padding(padding), contentPadding = PaddingValues(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            items(w.sortedExercises, key = { it.item.id }) { ex ->
-                ExerciseBlock(
-                    ex = ex,
-                    previous = previous[ex.exercise.id],
-                    defaultRest = settings.defaultRestSeconds,
-                    onEdit = { editing = it },
-                    onToggle = { set, prev -> vm.toggleCompleted(set, set.targetRestSeconds ?: ex.item.restSeconds ?: settings.defaultRestSeconds, prev) },
-                    onAddSet = { vm.addSet(ex.item.id) },
-                    onRemoveSet = vm::removeSet,
-                    onRemoveExercise = { vm.removeExercise(ex.item.id) },
-                )
+        Column(Modifier.fillMaxSize().padding(padding)) {
+            // Avancement de la séance : séries validées sur séries présentes.
+            val totalSets = w.exercises.sumOf { it.sets.size }
+            val doneSets = w.exercises.sumOf { e -> e.sets.count { it.completed } }
+            val progress by animateFloatAsState(if (totalSets == 0) 0f else doneSets.toFloat() / totalSets, Motion.standard(Motion.LONG), label = "workoutProgress")
+            Box(Modifier.fillMaxWidth().padding(horizontal = 16.dp).height(5.dp).background(MaterialTheme.colorScheme.surfaceContainerHighest, CircleShape)) {
+                Box(Modifier.fillMaxWidth(progress).height(5.dp).background(accentBrush(), CircleShape))
             }
-            item {
-                OutlinedButton(onClick = { picking = true }, modifier = Modifier.fillMaxWidth()) {
-                    Icon(Icons.Filled.Add, null); Spacer(Modifier.width(8.dp)); Text(stringResource(R.string.action_add_exercise))
+            LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                items(w.sortedExercises, key = { it.item.id }) { ex ->
+                    Box(Modifier.animateItem()) {
+                        ExerciseBlock(
+                            ex = ex,
+                            previous = previous[ex.exercise.id],
+                            defaultRest = settings.defaultRestSeconds,
+                            onEdit = { editing = it },
+                            onToggle = { set, prev -> vm.toggleCompleted(set, set.targetRestSeconds ?: ex.item.restSeconds ?: settings.defaultRestSeconds, prev) },
+                            onAddSet = { vm.addSet(ex.item.id) },
+                            onRemoveSet = vm::removeSet,
+                            onRemoveExercise = { vm.removeExercise(ex.item.id) },
+                        )
+                    }
                 }
-            }
-            item {
-                Button(onClick = { confirmFinish = true }, modifier = Modifier.fillMaxWidth().height(52.dp)) {
-                    Text(stringResource(R.string.action_finish_workout), style = MaterialTheme.typography.titleMedium)
+                item(key = "add_exercise") {
+                    OutlinedButton(onClick = { picking = true }, modifier = Modifier.fillMaxWidth().height(48.dp).animateItem()) {
+                        Icon(Icons.Filled.Add, null); Spacer(Modifier.width(8.dp)); Text(stringResource(R.string.action_add_exercise))
+                    }
                 }
-                Spacer(Modifier.height(24.dp))
+                item(key = "finish") {
+                    Column(Modifier.animateItem()) {
+                        GradientButton(onClick = { confirmFinish = true }, modifier = Modifier.fillMaxWidth().height(54.dp)) {
+                            Icon(Icons.Filled.Check, contentDescription = null)
+                            Text(stringResource(R.string.action_finish_workout))
+                        }
+                        Spacer(Modifier.height(24.dp))
+                    }
+                }
             }
         }
     }
@@ -274,23 +328,46 @@ private fun ElapsedHeader(startedAt: Long, estimatedMinutes: Int?) {
     val elapsed = Durations.formatClock(((now - startedAt) / 1000).coerceAtLeast(0))
     val text = if (estimatedMinutes != null) stringResource(R.string.elapsed_with_estimate, elapsed, Fmt.minutes(estimatedMinutes))
     else stringResource(R.string.elapsed, elapsed)
-    Text(text, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    Text(text, style = MaterialTheme.typography.bodySmall.copy(fontFeatureSettings = TabularNumbers), color = MaterialTheme.colorScheme.primary)
 }
 
+/** Minuteur de repos : grand décompte à chiffres fixes et barre qui se vide, posés au-dessus du contenu. */
 @Composable
 private fun RestBanner(endsAt: Long, onSkip: () -> Unit, onAdd: () -> Unit) {
     var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
     LaunchedEffect(endsAt) { while (true) { now = System.currentTimeMillis(); delay(250) } }
+    // Durée de référence de la barre : le plus long repos restant observé depuis l'apparition du bandeau.
+    var total by remember { mutableLongStateOf(1L) }
+    LaunchedEffect(endsAt) { total = maxOf(total, endsAt - System.currentTimeMillis(), 1L) }
     val remaining = ((endsAt - now) / 1000).coerceAtLeast(0)
     LaunchedEffect(remaining == 0L) { if (remaining == 0L) { delay(3000); onSkip() } }
-    Surface(color = MaterialTheme.colorScheme.primaryContainer) {
-        Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp).padding(bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
-                Text(stringResource(if (remaining == 0L) R.string.rest_over else R.string.rest_in_progress), style = MaterialTheme.typography.labelLarge)
-                Text(Durations.formatClock(remaining), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+    val fraction by animateFloatAsState(((endsAt - now).toFloat() / total).coerceIn(0f, 1f), tween(250, easing = LinearEasing), label = "rest")
+    val over = remaining == 0L
+    Surface(
+        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        shape = RoundedCornerShape(topStart = 26.dp, topEnd = 26.dp),
+        shadowElevation = 12.dp,
+    ) {
+        Column(Modifier.fillMaxWidth().navigationBarsPadding().padding(start = 20.dp, end = 12.dp, top = 14.dp, bottom = 12.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text(
+                        stringResource(if (over) R.string.rest_over else R.string.rest_in_progress),
+                        style = MaterialTheme.typography.labelLarge,
+                        color = if (over) SuccessGreen else MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Text(
+                        Durations.formatClock(remaining),
+                        style = MaterialTheme.typography.displaySmall.copy(fontFeatureSettings = TabularNumbers),
+                        color = if (over) SuccessGreen else MaterialTheme.colorScheme.onSurface,
+                    )
+                }
+                FilledTonalButton(onClick = onAdd) { Text(stringResource(R.string.rest_add_30)) }
+                TextButton(onClick = onSkip) { Text(stringResource(R.string.rest_skip)) }
             }
-            TextButton(onClick = onAdd) { Text(stringResource(R.string.rest_add_30)) }
-            TextButton(onClick = onSkip) { Text(stringResource(R.string.rest_skip)) }
+            Box(Modifier.fillMaxWidth().padding(top = 10.dp, end = 8.dp).height(5.dp).background(MaterialTheme.colorScheme.surfaceContainerHighest, CircleShape)) {
+                Box(Modifier.fillMaxWidth(fraction).height(5.dp).background(accentBrush(), CircleShape))
+            }
         }
     }
 }
@@ -307,11 +384,11 @@ private fun ExerciseBlock(
     onRemoveExercise: () -> Unit,
 ) {
     var menu by remember { mutableStateOf(false) }
-    Card(Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(12.dp)) {
+    IronCard(Modifier.fillMaxWidth().animateContentSize(Motion.standard())) {
+        Column(Modifier.padding(start = 14.dp, end = 10.dp, top = 10.dp, bottom = 6.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
-                    Text(ex.exercise.name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                    Text(ex.exercise.name, style = MaterialTheme.typography.titleLarge)
                     ex.item.notes?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
                 }
                 Box {
@@ -327,10 +404,11 @@ private fun ExerciseBlock(
 
             Spacer(Modifier.height(8.dp))
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Text(stringResource(R.string.col_set), Modifier.width(32.dp), style = MaterialTheme.typography.labelMedium)
-                Text(stringResource(R.string.col_weight), Modifier.weight(1.3f), style = MaterialTheme.typography.labelMedium)
-                Text(stringResource(R.string.col_reps), Modifier.weight(1f), style = MaterialTheme.typography.labelMedium)
-                Text(stringResource(R.string.col_rir), Modifier.weight(1f), style = MaterialTheme.typography.labelMedium)
+                val head = MaterialTheme.colorScheme.onSurfaceVariant
+                Text(stringResource(R.string.col_set), Modifier.width(32.dp), style = MaterialTheme.typography.labelMedium, color = head)
+                Text(stringResource(R.string.col_weight), Modifier.weight(1.3f), style = MaterialTheme.typography.labelMedium, color = head, textAlign = TextAlign.Center)
+                Text(stringResource(R.string.col_reps), Modifier.weight(1f), style = MaterialTheme.typography.labelMedium, color = head, textAlign = TextAlign.Center)
+                Text(stringResource(R.string.col_rir), Modifier.weight(1f), style = MaterialTheme.typography.labelMedium, color = head, textAlign = TextAlign.Center)
                 Spacer(Modifier.width(48.dp))
             }
             val sets = ex.sortedSets
@@ -341,7 +419,7 @@ private fun ExerciseBlock(
             sets.forEach { set ->
                 // Valeur de base : même série de la séance précédente, sinon sa dernière série.
                 val prev = previous?.sets?.firstOrNull { it.setIndex == set.setIndex } ?: previous?.sets?.maxByOrNull { it.setIndex }
-                SetRow(set, prev, onEdit, { onToggle(it, prev) }, onRemoveSet)
+                key(set.id) { SetRow(set, prev, onEdit, { onToggle(it, prev) }, onRemoveSet) }
             }
             TextButton(onClick = onAddSet) { Icon(Icons.Filled.Add, null); Text(stringResource(R.string.action_add_set)) }
         }
@@ -357,6 +435,20 @@ private fun SetRow(
     onRemove: (WorkoutSetEntity) -> Unit,
 ) {
     var menu by remember { mutableStateOf(false) }
+    // Validation d'une série : la pastille passe au vert avec un petit rebond et une vibration brève.
+    val haptics = LocalHapticFeedback.current
+    val checkColor by animateColorAsState(
+        if (set.completed) SuccessGreen else MaterialTheme.colorScheme.surfaceContainerHighest, Motion.standard(), label = "check",
+    )
+    val checkScale = remember { Animatable(1f) }
+    var settled by remember { mutableStateOf(false) }
+    LaunchedEffect(set.completed) {
+        if (!settled) { settled = true; return@LaunchedEffect }
+        if (set.completed) {
+            checkScale.snapTo(0.6f)
+            checkScale.animateTo(1f, spring(dampingRatio = 0.35f, stiffness = Spring.StiffnessMedium))
+        }
+    }
     val target = targetSummary(set.targetRepsMin, set.targetRepsMax, set.targetRir, set.targetRirMax, set.targetRpe, set.targetWeightKg, null)
     Column(Modifier.padding(vertical = 4.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -375,9 +467,15 @@ private fun SetRow(
                 placeholder = prev?.actualReps?.toString() ?: NONE, highlighted = set.completed)
             ValueCell(set.actualRir?.toString(), { onEdit(SetField.Rir(set, prev?.actualRir ?: set.targetRir)) }, Modifier.weight(1f),
                 placeholder = prev?.actualRir?.toString() ?: NONE, highlighted = set.completed)
-            IconButton(onClick = { onToggle(set) }, modifier = Modifier.size(44.dp)) {
+            IconButton(
+                onClick = {
+                    if (!set.completed) haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                    onToggle(set)
+                },
+                modifier = Modifier.size(44.dp),
+            ) {
                 Box(
-                    Modifier.size(32.dp).background(if (set.completed) SuccessGreen else MaterialTheme.colorScheme.surfaceContainerHighest, CircleShape),
+                    Modifier.size(34.dp).graphicsLayer { scaleX = checkScale.value; scaleY = checkScale.value }.background(checkColor, CircleShape),
                     contentAlignment = Alignment.Center,
                 ) {
                     Icon(Icons.Filled.Check, contentDescription = stringResource(R.string.action_validate_set),

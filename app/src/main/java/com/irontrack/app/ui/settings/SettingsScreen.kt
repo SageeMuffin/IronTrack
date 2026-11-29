@@ -54,6 +54,10 @@ import androidx.navigation.NavHostController
 import com.irontrack.app.AppContainer
 import com.irontrack.app.BuildConfig
 import com.irontrack.app.R
+import com.irontrack.app.ui.components.IronCard
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.ColumnScope
 import com.irontrack.app.data.repo.AccentColor
 import com.irontrack.app.data.repo.ThemePref
 import com.irontrack.app.ui.theme.palette
@@ -125,46 +129,58 @@ fun SettingsScreen(nav: NavHostController) {
     AppScaffold(title = stringResource(R.string.nav_settings), snackbarHostState = snackbar) { padding ->
         Column(Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState())) {
             SectionTitle(stringResource(R.string.settings_units), Modifier.padding(horizontal = 16.dp))
-            SettingRow(stringResource(R.string.settings_weight_unit), unitLabel(), onClick = { picker = Picker.UNIT })
-            SettingRow(stringResource(R.string.settings_weight_increment), "${FrenchFormat.number(settings.weightIncrement, 2)} ${unitLabel()}", onClick = { picker = Picker.INCREMENT })
-            SettingRow(stringResource(R.string.settings_first_day), days[settings.firstDayOfWeek.value - 1], onClick = { picker = Picker.FIRST_DAY })
+            SettingsGroup {
+                SettingRow(stringResource(R.string.settings_weight_unit), unitLabel(), onClick = { picker = Picker.UNIT })
+                SettingRow(stringResource(R.string.settings_weight_increment), "${FrenchFormat.number(settings.weightIncrement, 2)} ${unitLabel()}", onClick = { picker = Picker.INCREMENT })
+                SettingRow(stringResource(R.string.settings_first_day), days[settings.firstDayOfWeek.value - 1], onClick = { picker = Picker.FIRST_DAY })
+            }
 
             SectionTitle(stringResource(R.string.settings_workout), Modifier.padding(horizontal = 16.dp))
-            SettingRow(
-                stringResource(R.string.settings_default_rest),
-                settings.defaultRestSeconds?.let { Fmt.rest(it) } ?: stringResource(R.string.not_set),
-                subtitle = stringResource(R.string.settings_default_rest_hint),
-                onClick = { picker = Picker.REST },
-            )
-            SwitchRow(stringResource(R.string.settings_show_estimated), settings.showEstimatedDuringWorkout) { vm.setShowEstimated(it) }
-            SettingRow(stringResource(R.string.rir_help_title), null, onClick = { showRirHelp = true })
+            SettingsGroup {
+                SettingRow(
+                    stringResource(R.string.settings_default_rest),
+                    settings.defaultRestSeconds?.let { Fmt.rest(it) } ?: stringResource(R.string.not_set),
+                    subtitle = stringResource(R.string.settings_default_rest_hint),
+                    onClick = { picker = Picker.REST },
+                )
+                SwitchRow(stringResource(R.string.settings_show_estimated), settings.showEstimatedDuringWorkout) { vm.setShowEstimated(it) }
+                SettingRow(stringResource(R.string.rir_help_title), null, onClick = { showRirHelp = true })
+            }
 
             SectionTitle(stringResource(R.string.settings_notifications), Modifier.padding(horizontal = 16.dp))
-            SwitchRow(stringResource(R.string.settings_notifications_enabled), settings.notificationsEnabled) { on ->
-                if (on && Build.VERSION.SDK_INT >= 33 &&
-                    ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
-                ) notifPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
-                else vm.setNotifications(on)
-            }
-            if (settings.notificationsEnabled) {
-                SettingRow(stringResource(R.string.settings_reminder_before), stringResource(R.string.minutes_before, settings.reminderMinutesBefore),
-                    onClick = { picker = Picker.REMINDER })
+            SettingsGroup {
+                SwitchRow(stringResource(R.string.settings_notifications_enabled), settings.notificationsEnabled) { on ->
+                    if (on && Build.VERSION.SDK_INT >= 33 &&
+                        ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+                    ) notifPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+                    else vm.setNotifications(on)
+                }
+                if (settings.notificationsEnabled) {
+                    SettingRow(stringResource(R.string.settings_reminder_before), stringResource(R.string.minutes_before, settings.reminderMinutesBefore),
+                        onClick = { picker = Picker.REMINDER })
+                }
             }
 
             SectionTitle(stringResource(R.string.settings_appearance), Modifier.padding(horizontal = 16.dp))
-            SettingRow(stringResource(R.string.settings_theme), themeLabel(settings.theme), onClick = { picker = Picker.THEME })
-            SettingRow(stringResource(R.string.settings_accent), accentLabel(settings.accent), onClick = { picker = Picker.ACCENT })
-            SwitchRow(stringResource(R.string.settings_oled), settings.oledBlack, subtitle = stringResource(R.string.settings_oled_hint)) { vm.setOledBlack(it) }
+            SettingsGroup {
+                SettingRow(stringResource(R.string.settings_theme), themeLabel(settings.theme), onClick = { picker = Picker.THEME })
+                SettingRow(stringResource(R.string.settings_accent), accentLabel(settings.accent), onClick = { picker = Picker.ACCENT })
+                SwitchRow(stringResource(R.string.settings_oled), settings.oledBlack, subtitle = stringResource(R.string.settings_oled_hint)) { vm.setOledBlack(it) }
+            }
 
             SectionTitle(stringResource(R.string.settings_data), Modifier.padding(horizontal = 16.dp))
-            SettingRow(stringResource(R.string.settings_export), null, subtitle = stringResource(R.string.settings_export_hint),
-                onClick = { exportLauncher.launch("irontrack-sauvegarde-${LocalDate.now()}.json") })
-            SettingRow(stringResource(R.string.settings_restore), null, subtitle = stringResource(R.string.settings_restore_hint),
-                onClick = { restoreLauncher.launch(arrayOf("application/json", "application/octet-stream", "text/plain")) })
+            SettingsGroup {
+                SettingRow(stringResource(R.string.settings_export), null, subtitle = stringResource(R.string.settings_export_hint),
+                    onClick = { exportLauncher.launch("irontrack-sauvegarde-${LocalDate.now()}.json") })
+                SettingRow(stringResource(R.string.settings_restore), null, subtitle = stringResource(R.string.settings_restore_hint),
+                    onClick = { restoreLauncher.launch(arrayOf("application/json", "application/octet-stream", "text/plain")) })
+            }
 
             SectionTitle(stringResource(R.string.settings_about), Modifier.padding(horizontal = 16.dp))
-            SettingRow(stringResource(R.string.about_title), stringResource(R.string.version_value, BuildConfig.VERSION_NAME), onClick = { nav.navigate(Routes.ABOUT) })
-            HorizontalDivider(Modifier.padding(top = 16.dp))
+            SettingsGroup {
+                SettingRow(stringResource(R.string.about_title), stringResource(R.string.version_value, BuildConfig.VERSION_NAME), onClick = { nav.navigate(Routes.ABOUT) })
+            }
+            Spacer(Modifier.height(24.dp))
         }
     }
 
@@ -236,6 +252,12 @@ private fun themeLabel(t: ThemePref) = stringResource(
         ThemePref.SYSTEM -> R.string.theme_system
     }
 )
+
+/** Lignes d'une même section regroupées dans une carte. */
+@Composable
+private fun SettingsGroup(content: @Composable ColumnScope.() -> Unit) {
+    IronCard(Modifier.fillMaxWidth().padding(horizontal = 16.dp), content = content)
+}
 
 @Composable
 private fun SwitchRow(title: String, checked: Boolean, subtitle: String? = null, onChange: (Boolean) -> Unit) {
