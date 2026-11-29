@@ -1,6 +1,15 @@
 package com.irontrack.app.ui.calendar
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
+import androidx.compose.ui.draw.clip
+import com.irontrack.app.ui.theme.Motion
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -55,6 +64,7 @@ import androidx.lifecycle.viewModelScope
 import androidx.navigation.NavHostController
 import com.irontrack.app.AppContainer
 import com.irontrack.app.R
+import com.irontrack.app.ui.components.IronCard
 import com.irontrack.app.data.repo.CalendarEntry
 import com.irontrack.app.data.repo.EntryStatus
 import com.irontrack.app.data.repo.ScheduleService
@@ -163,7 +173,18 @@ fun CalendarScreen(nav: NavHostController) {
             item {
                 if (mode == CalendarMode.MONTH) {
                     MonthHeader(month, onPrev = { vm.month.value = month.minusMonths(1) }, onNext = { vm.month.value = month.plusMonths(1) })
-                    MonthGrid(month, firstDay, selected, snapshot, onSelect = { vm.selected.value = it })
+                    // Changement de mois : la grille glisse dans le sens de la navigation.
+                    AnimatedContent(
+                        targetState = month,
+                        transitionSpec = {
+                            val direction = if (targetState > initialState) 1 else -1
+                            (slideInHorizontally(Motion.standard()) { direction * it / 3 } + fadeIn(Motion.enter()))
+                                .togetherWith(slideOutHorizontally(Motion.standard()) { -direction * it / 3 } + fadeOut(Motion.exit()))
+                        },
+                        label = "month",
+                    ) { shown ->
+                        MonthGrid(shown, firstDay, selected, snapshot, onSelect = { vm.selected.value = it })
+                    }
                 } else {
                     val start = WeekRotation.weekStart(selected, firstDay)
                     WeekHeader(start, onPrev = { vm.selected.value = selected.minusWeeks(1) }, onNext = { vm.selected.value = selected.plusWeeks(1) })
@@ -296,10 +317,22 @@ private fun DayCell(
     val weekColor = if (program?.program?.abEnabled == true && date.dayOfWeek == firstDay) {
         if (ScheduleService.currentWeek(program, date, firstDay).name == "A") WeekAColor else WeekBColor
     } else null
+    // Jour sélectionné : pastille pleine à la couleur d'accent ; aujourd'hui : cercle d'accent.
+    val fill by animateColorAsState(if (isSelected) MaterialTheme.colorScheme.primary else Color.Transparent, Motion.standard(Motion.SHORT), label = "dayFill")
+    val textColor by animateColorAsState(
+        when {
+            isSelected -> MaterialTheme.colorScheme.onPrimary
+            isToday -> MaterialTheme.colorScheme.primary
+            inMonth -> MaterialTheme.colorScheme.onSurface
+            else -> MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f)
+        },
+        Motion.standard(Motion.SHORT), label = "dayText",
+    )
     Box(
-        modifier.aspectRatio(1f).padding(2.dp)
-            .background(if (isSelected) MaterialTheme.colorScheme.primary.copy(alpha = 0.2f) else Color.Transparent, RoundedCornerShape(10.dp))
-            .then(if (isToday) Modifier.border(1.dp, MaterialTheme.colorScheme.primary, RoundedCornerShape(10.dp)) else Modifier)
+        modifier.aspectRatio(1f).padding(3.dp)
+            .clip(CircleShape)
+            .background(fill)
+            .then(if (isToday && !isSelected) Modifier.border(1.5.dp, MaterialTheme.colorScheme.primary, CircleShape) else Modifier)
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
@@ -307,14 +340,16 @@ private fun DayCell(
             Text(
                 date.dayOfMonth.toString(),
                 style = MaterialTheme.typography.bodyMedium,
-                fontWeight = if (isToday) FontWeight.Bold else FontWeight.Normal,
-                color = if (inMonth) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f),
+                fontWeight = if (isToday || isSelected) FontWeight.Bold else FontWeight.Normal,
+                color = textColor,
             )
             Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-                entries.take(3).forEach { e -> Box(Modifier.size(6.dp).background(statusColor(e.status), CircleShape)) }
+                entries.take(3).forEach { e ->
+                    Box(Modifier.size(5.dp).background(if (isSelected) MaterialTheme.colorScheme.onPrimary else statusColor(e.status), CircleShape))
+                }
             }
         }
-        weekColor?.let { Box(Modifier.align(Alignment.TopStart).padding(3.dp).size(5.dp).background(it, CircleShape)) }
+        weekColor?.let { Box(Modifier.align(Alignment.TopCenter).padding(top = 4.dp).size(4.dp).background(if (isSelected) MaterialTheme.colorScheme.onPrimary else it, CircleShape)) }
     }
 }
 
@@ -327,8 +362,9 @@ private fun WeekList(start: LocalDate, selected: LocalDate, snapshot: ScheduleSn
             val entries = snapshot?.entriesOn(d).orEmpty()
             Row(
                 Modifier.fillMaxWidth()
-                    .background(if (d == selected) MaterialTheme.colorScheme.primary.copy(alpha = 0.15f) else MaterialTheme.colorScheme.surfaceContainer, RoundedCornerShape(10.dp))
-                    .clickable { onSelect(d) }.padding(12.dp),
+                    .clip(RoundedCornerShape(16.dp))
+                    .background(if (d == selected) MaterialTheme.colorScheme.primary.copy(alpha = 0.16f) else MaterialTheme.colorScheme.surfaceContainer)
+                    .clickable { onSelect(d) }.padding(horizontal = 14.dp, vertical = 12.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Column(Modifier.weight(0.35f)) {
@@ -374,7 +410,7 @@ private fun EntryCard(
     onEditSession: () -> Unit,
 ) {
     var menu by remember { mutableStateOf(false) }
-    Card(Modifier.fillMaxWidth().padding(vertical = 4.dp).clickable(onClick = onOpen)) {
+    IronCard(Modifier.fillMaxWidth().padding(vertical = 4.dp), onClick = onOpen) {
         Row(Modifier.padding(start = 16.dp, top = 12.dp, bottom = 12.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(e.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)

@@ -116,6 +116,7 @@ private fun ExerciseList(
             leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null) },
             placeholder = { Text(stringResource(R.string.search_exercise)) },
             singleLine = true,
+            shape = androidx.compose.foundation.shape.CircleShape,
             modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
         )
         LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -132,12 +133,12 @@ private fun ExerciseList(
                 }
             }
             items(filtered, key = { it.id }) { e ->
-                Column(Modifier.fillMaxWidth().clickable { onClick(e) }.padding(horizontal = 16.dp, vertical = 12.dp)) {
+                Column(Modifier.fillMaxWidth().animateItem().clickable { onClick(e) }.padding(horizontal = 16.dp, vertical = 12.dp)) {
                     Text(e.name, style = MaterialTheme.typography.bodyLarge)
                     val sub = listOfNotNull(e.muscleGroup, e.equipment, if (e.isCustom) stringResource(R.string.custom_exercise) else null)
                     if (sub.isNotEmpty()) Text(sub.joinToString(" · "), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
-                HorizontalDivider()
+                HorizontalDivider(Modifier.padding(horizontal = 16.dp), color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
             }
         }
     }
@@ -158,7 +159,8 @@ fun ExercisePickerDialog(onDismiss: () -> Unit, onPicked: (Long) -> Unit) {
             },
             floatingActionButton = {
                 ExtendedFloatingActionButton(onClick = { creating = true }, icon = { Icon(Icons.Filled.Add, null) },
-                    text = { Text(stringResource(R.string.action_create_exercise)) })
+                    text = { Text(stringResource(R.string.action_create_exercise)) },
+                containerColor = MaterialTheme.colorScheme.primary, contentColor = MaterialTheme.colorScheme.onPrimary)
             },
         ) { padding ->
             ExerciseList(all, onClick = { onPicked(it.id) }, modifier = Modifier.fillMaxSize().padding(padding))
@@ -188,7 +190,8 @@ fun ExerciseLibraryScreen(nav: NavHostController) {
         onBack = { nav.popBackStack() },
         floatingActionButton = {
             ExtendedFloatingActionButton(onClick = { creating = true }, icon = { Icon(Icons.Filled.Add, null) },
-                text = { Text(stringResource(R.string.action_create_exercise)) })
+                text = { Text(stringResource(R.string.action_create_exercise)) },
+                containerColor = MaterialTheme.colorScheme.primary, contentColor = MaterialTheme.colorScheme.onPrimary)
         },
     ) { padding ->
         ExerciseList(all, onClick = { editing = it }, modifier = Modifier.fillMaxSize().padding(padding))

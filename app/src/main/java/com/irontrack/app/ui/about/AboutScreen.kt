@@ -39,6 +39,7 @@ import androidx.navigation.NavHostController
 import com.irontrack.app.AppContainer
 import com.irontrack.app.BuildConfig
 import com.irontrack.app.R
+import com.irontrack.app.ui.components.IronCard
 import com.irontrack.app.ui.Fmt
 import com.irontrack.app.ui.LocalAppSettings
 import com.irontrack.app.ui.appViewModel
@@ -110,7 +111,7 @@ fun AboutScreen(nav: NavHostController) {
 
     AppScaffold(title = stringResource(R.string.about_title), onBack = { nav.popBackStack() }) { padding ->
         Column(Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Card(Modifier.fillMaxWidth()) {
+            IronCard(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text(stringResource(R.string.app_title), style = MaterialTheme.typography.headlineSmall)
                     Text(stringResource(R.string.about_description), style = MaterialTheme.typography.bodyMedium)
@@ -140,7 +141,7 @@ fun AboutScreen(nav: NavHostController) {
                     if (p != null) LinearProgressIndicator(progress = { p }, modifier = Modifier.fillMaxWidth())
                     else LinearProgressIndicator(Modifier.fillMaxWidth())
                 }
-                is UpdateUi.Ready -> Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)) {
+                is UpdateUi.Ready -> IronCard(containerColor = MaterialTheme.colorScheme.primaryContainer) {
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text(stringResource(R.string.update_download_done), style = MaterialTheme.typography.titleMedium)
                         Text(stringResource(R.string.update_verified), style = MaterialTheme.typography.bodySmall)
@@ -211,7 +212,7 @@ fun AboutScreen(nav: NavHostController) {
 
 @Composable
 private fun AvailableCard(r: ReleaseInfo, onDownload: () -> Unit, onNotes: () -> Unit) {
-    Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)) {
+    IronCard(containerColor = MaterialTheme.colorScheme.primaryContainer) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(stringResource(R.string.update_available_title), style = MaterialTheme.typography.titleLarge)
             Text(stringResource(R.string.update_available), style = MaterialTheme.typography.bodyMedium)

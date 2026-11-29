@@ -27,6 +27,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.irontrack.app.R
+import com.irontrack.app.ui.components.IronCard
 import com.irontrack.app.data.db.ProgramFull
 import com.irontrack.app.data.db.SessionFull
 import com.irontrack.app.ui.Fmt
@@ -58,7 +59,7 @@ fun sessionSubtitle(s: SessionFull): String {
 /** Carte d'une séance avec un bouton « Commencer ». */
 @Composable
 fun StartSessionCard(s: SessionFull, showWeek: Boolean, onStart: () -> Unit) {
-    Card(Modifier.fillMaxWidth()) {
+    IronCard(Modifier.fillMaxWidth()) {
         Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Column(Modifier.weight(1f)) {
                 Text(s.session.name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)

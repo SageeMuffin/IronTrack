@@ -12,6 +12,7 @@ IronTrack est une application Android native de planification et de suivi d'entr
 - **Suivi du corps** (Performances → Corps) : poids de corps, masse grasse et mensurations (cou, épaules, poitrine, taille, hanches, bras, avant-bras, cuisse, mollet), avec graphique d'évolution et écarts depuis la mesure précédente et depuis le début.
 - **Import intelligent** de programmes : texte collé, TXT, PDF (texte ou scanné), images JPG/PNG/WEBP/HEIC, photo. Aperçu complet et modifiable avant l'enregistrement, rien n'est inventé.
 - Export / restauration JSON, rappels de séance, thème sombre (par défaut), clair ou système.
+- **Interface soignée et animée** : transitions entre les écrans, barre de navigation animée, cartes arrondies, titres en Manrope, dégradé à la couleur d'accent choisie, graphiques lissés, retour haptique sur les molettes et à la validation d'une série.
 - Mises à jour intégrées depuis GitHub Releases, avec vérification de l'empreinte SHA-256 et de la signature.
 
 Android 10 (API 29) minimum.

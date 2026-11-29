@@ -13,6 +13,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.layout.height
+import com.irontrack.app.ui.theme.rememberEntrance
+import com.irontrack.app.ui.theme.staggered
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.FileUpload
@@ -44,6 +48,7 @@ import androidx.lifecycle.viewModelScope
 import androidx.navigation.NavHostController
 import com.irontrack.app.AppContainer
 import com.irontrack.app.R
+import com.irontrack.app.ui.components.IronCard
 import com.irontrack.app.share.shareProgram
 import com.irontrack.app.data.db.ProgramFull
 import com.irontrack.app.notifications.ReminderScheduler
@@ -95,6 +100,8 @@ fun ProgramsScreen(nav: NavHostController) {
                 onClick = { showCreate = true },
                 icon = { Icon(Icons.Filled.Add, contentDescription = null) },
                 text = { Text(stringResource(R.string.action_new_program)) },
+                containerColor = MaterialTheme.colorScheme.primary,
+                contentColor = MaterialTheme.colorScheme.onPrimary,
             )
         },
     ) { padding ->
@@ -102,32 +109,35 @@ fun ProgramsScreen(nav: NavHostController) {
         val shareContainer = com.irontrack.app.ui.appContainer()
         val shareScope = androidx.compose.runtime.rememberCoroutineScope()
         val list = programs
+        val entrance = rememberEntrance()
         LazyColumn(
             Modifier.fillMaxSize().padding(padding),
             contentPadding = PaddingValues(16.dp, 8.dp, 16.dp, 96.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            item {
-                OutlinedButton(onClick = { nav.navigate(Routes.IMPORT) }, modifier = Modifier.fillMaxWidth()) {
+            item(key = "import") {
+                OutlinedButton(onClick = { nav.navigate(Routes.IMPORT) }, modifier = Modifier.fillMaxWidth().height(48.dp).animateItem().staggered(entrance, 0)) {
                     Icon(Icons.Filled.FileUpload, contentDescription = null)
                     Spacer(Modifier.width(8.dp))
                     Text(stringResource(R.string.import_program))
                 }
             }
             if (list != null && list.isEmpty()) {
-                item { EmptyState(stringResource(R.string.programs_empty_title), stringResource(R.string.programs_empty_message)) }
+                item(key = "empty") { EmptyState(stringResource(R.string.programs_empty_title), stringResource(R.string.programs_empty_message)) }
             }
-            items(list.orEmpty(), key = { it.program.id }) { p ->
-                ProgramCard(
-                    p,
-                    onOpen = { nav.navigate(Routes.program(p.program.id)) },
-                    onActivate = { vm.activate(p.program.id) },
-                    onDeactivate = { vm.deactivate(p.program.id) },
-                    onRename = { renaming = p },
-                    onDuplicate = { duplicating = p },
-                    onShare = { shareScope.launch { shareProgram(shareContext, shareContainer, p.program.id) } },
-                    onDelete = { deleting = p },
-                )
+            itemsIndexed(list.orEmpty(), key = { _, p -> p.program.id }) { index, p ->
+                Box(Modifier.animateItem().staggered(entrance, index + 1)) {
+                    ProgramCard(
+                        p,
+                        onOpen = { nav.navigate(Routes.program(p.program.id)) },
+                        onActivate = { vm.activate(p.program.id) },
+                        onDeactivate = { vm.deactivate(p.program.id) },
+                        onRename = { renaming = p },
+                        onDuplicate = { duplicating = p },
+                        onShare = { shareScope.launch { shareProgram(shareContext, shareContainer, p.program.id) } },
+                        onDelete = { deleting = p },
+                    )
+                }
             }
         }
     }
@@ -173,7 +183,7 @@ private fun ProgramCard(
     onDelete: () -> Unit,
 ) {
     var menu by remember { mutableStateOf(false) }
-    Card(Modifier.fillMaxWidth().clickable(onClick = onOpen)) {
+    IronCard(Modifier.fillMaxWidth(), onClick = onOpen) {
         Row(Modifier.padding(start = 16.dp, top = 12.dp, bottom = 12.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(p.program.name, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)

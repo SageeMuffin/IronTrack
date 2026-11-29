@@ -70,6 +70,7 @@ import androidx.core.content.FileProvider
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavHostController
 import com.irontrack.app.R
+import com.irontrack.app.ui.components.IronCard
 import com.irontrack.app.importer.EditableDay
 import com.irontrack.app.importer.EditableExercise
 import com.irontrack.app.importer.ExerciseChoice
@@ -211,7 +212,7 @@ private fun InputStep(onText: (String) -> Unit, onFiles: (List<Pair<Uri, String?
 
 @Composable
 private fun MethodCard(icon: androidx.compose.ui.graphics.vector.ImageVector, title: String, hint: String, content: @Composable () -> Unit) {
-    Card(Modifier.fillMaxWidth()) {
+    IronCard(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(icon, null, tint = MaterialTheme.colorScheme.primary)
@@ -289,7 +290,7 @@ private fun PreviewStep(s: ImportUiState.Preview, vm: ImportViewModel) {
                 Text(stringResource(if (showSource) R.string.import_hide_source else R.string.import_show_source))
             }
             if (showSource) {
-                Card { Text(s.sourceLines.joinToString("\n") { it.text }, Modifier.padding(12.dp), style = MaterialTheme.typography.bodySmall) }
+                IronCard { Text(s.sourceLines.joinToString("\n") { it.text }, Modifier.padding(12.dp), style = MaterialTheme.typography.bodySmall) }
             }
         }
         item {
@@ -342,7 +343,7 @@ private fun PreviewStep(s: ImportUiState.Preview, vm: ImportViewModel) {
 @Composable
 private fun SummaryCard(s: ImportUiState.Preview, vm: ImportViewModel) {
     val d = s.draft
-    Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh)) {
+    IronCard(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             OutlinedTextField(d.programName, vm::setName, label = { Text(stringResource(R.string.program_name)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
             Text(stringResource(R.string.import_summary_days, d.includedDays.size), style = MaterialTheme.typography.bodyMedium)
@@ -403,7 +404,7 @@ private fun DayCard(
 ) {
     val days = stringArrayResource(R.array.weekdays)
     var dayMenu by remember { mutableStateOf(false) }
-    Card(Modifier.fillMaxWidth().animateContentSize()) {
+    IronCard(Modifier.fillMaxWidth().animateContentSize()) {
         Column(Modifier.padding(12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Checkbox(checked = day.include, onCheckedChange = { v -> vm.updateDay(day.key) { it.copy(include = v) } })
