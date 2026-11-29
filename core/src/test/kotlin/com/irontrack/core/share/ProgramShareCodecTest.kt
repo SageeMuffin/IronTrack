@@ -44,6 +44,12 @@ class ProgramShareCodecTest {
         assertNull(ProgramShareCodec.extractPayload("Développé couché 3x10"))
     }
 
+    @Test fun acceptsLinksFromBeforeAndAfterRepoRename() {
+        val payload = ProgramShareCodec.encode(program)
+        assertEquals(program, ProgramShareCodec.decode("Programme Roburmane : https://sageemuffin.github.io/Roburmane/p/#$payload"))
+        assertEquals(program, ProgramShareCodec.decode("https://sageemuffin.github.io/IronTrack/p/#$payload"))
+    }
+
     @Test(expected = ShareFormatException::class)
     fun rejectsDamagedLink() {
         val payload = ProgramShareCodec.encode(program)

@@ -145,11 +145,11 @@ jobs:
           SHA: ${{ steps.apk.outputs.sha }}
         run: |
           notes="$(git -c safe.directory='*' tag -l --format='%(contents)' "$TAG" 2>/dev/null || true)"
-          [ -z "$notes" ] && notes="IronTrack $TAG"
+          [ -z "$notes" ] && notes="Roburmane $TAG"
           printf '%s\n\nSHA-256 : `%s`\n' "$notes" "$(cut -d' ' -f1 "$SHA")" > notes.md
           gh release create "$TAG" "$APK" "$SHA" \
             --repo "$GITHUB_REPOSITORY" \
-            --title "IronTrack $TAG" \
+            --title "Roburmane $TAG" \
             --notes-file notes.md \
             --target "$GITHUB_SHA"
 
